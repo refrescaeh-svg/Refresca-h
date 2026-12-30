@@ -15,6 +15,53 @@ input,select{width:100%;padding:12px;border-radius:9px;border:1px solid #394235;
 .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.note{font-size:12px;color:var(--muted);margin-top:14px}
 footer{padding:24px 5vw;color:var(--muted);border-top:1px solid #293027;text-align:center}
 @media(max-width:560px){header{align-items:flex-start;flex-direction:column}.card img{height:190px}}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.cartline .qty{color:var(--lime);font-weight:800;margin-right:6px}.cartline .opt{display:block;color:var(--muted);font-size:12px}
+.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#000;border-top:2px solid var(--lime);padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.6)}
+.cartbar-inner{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cartbar-info{display:flex;align-items:center;gap:12px;min-width:0}
+.cartbar-count{flex:none;min-width:40px;height:40px;padding:0 8px;border-radius:999px;background:var(--lime);color:#10150a;font-weight:900;font-size:17px;display:flex;align-items:center;justify-content:center}
+.cartbar-count.bump{animation:bump .35s ease}
+@keyframes bump{50%{transform:scale(1.25)}}
+.cartbar-text{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.cartbar-label{color:var(--muted);font-size:13px;white-space:nowrap}
+.cartbar-total{color:var(--white);font-weight:900;font-size:20px;white-space:nowrap}
+.cartbar-btn{flex:none;font-size:15px;letter-spacing:.5px;padding:14px 20px;border-radius:12px}
+.cartbar-btn:focus-visible,.drawer button:focus-visible{outline:3px solid var(--white);outline-offset:2px}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);opacity:0;transition:opacity .2s}
+.overlay.open{opacity:1}
+.drawer{position:fixed;z-index:60;left:0;right:0;bottom:0;max-height:88vh;display:flex;flex-direction:column;background:var(--panel);border-top:2px solid var(--lime);border-radius:20px 20px 0 0;transform:translateY(100%);transition:transform .25s ease;visibility:hidden}
+.drawer.open{transform:none;visibility:visible}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 18px 12px;border-bottom:1px solid #293027}
+.drawer-head h2{margin:0;font-size:20px}
+.drawer-close{background:#293027;color:var(--white);width:40px;height:40px;padding:0;font-size:22px;line-height:1}
+.drawer-body{overflow-y:auto;padding:4px 18px;flex:1}
+.drawer-empty{color:var(--muted);padding:28px 0;text-align:center}
+.item{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #293027}
+.item:last-child{border-bottom:0}
+.item-main{min-width:0;flex:1}
+.item-name{font-weight:800;margin:0 0 2px}
+.item-opts{color:var(--muted);font-size:13px;margin:0}
+.item-unit{color:var(--muted);font-size:13px;margin:2px 0 0}
+.item-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.item-price{color:var(--lime);font-weight:900;white-space:nowrap}
+.stepper{display:flex;align-items:center;gap:4px;background:#090d09;border:1px solid #394235;border-radius:10px;padding:3px}
+.stepper button{background:#293027;color:var(--white);width:32px;height:32px;padding:0;font-size:18px;border-radius:8px}
+.stepper output{min-width:26px;text-align:center;font-weight:800}
+.item-remove{background:none;color:var(--muted);padding:2px 0;font-weight:400;font-size:12px;text-decoration:underline}
+.drawer-foot{padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #293027;display:flex;flex-direction:column;gap:10px}
+.drawer-total{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--muted)}
+.drawer-total strong{color:var(--lime);font-size:24px}
+.drawer-foot .cta{width:100%;padding:15px;font-size:16px;letter-spacing:.5px}
+.drawer-foot .secondary{width:100%}
+body.lock{overflow:hidden}
+@media(min-width:768px){
+.cartbar{left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:min(720px,calc(100% - 32px));border:2px solid var(--lime);border-radius:18px;padding:12px 14px 12px 16px}
+.drawer{left:auto;top:0;width:420px;max-height:none;border-top:0;border-left:2px solid var(--lime);border-radius:0;transform:translateX(100%)}
+.drawer.open{transform:none}
+}
+@media(max-width:360px){.cartbar-btn{padding:13px 12px;font-size:13px}.cartbar-total{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.drawer,.overlay,.cartbar-count.bump{transition:none;animation:none}}
 </style></head>
 <body>
 <header><div><div class="brand">REFRESCA<span>Ê</span></div><div class="tag">Sabor que refresca!</div></div><div class="tag">Terça a domingo · 08h às 20h</div></header>
@@ -22,7 +69,7 @@ footer{padding:24px 5vw;color:var(--muted);border-top:1px solid #293027;text-ali
 <section class="hero"><h1>Seu momento mais <em>refrescante</em>.</h1><p>Escolha seus favoritos e monte seu pedido.</p></section>
 <h2>Cardápio</h2><div class="grid" id="products"></div>
 <section class="cart"><h2>Seu carrinho</h2><div id="cartItems" class="muted">Seu carrinho está vazio.</div><div class="total" id="total">Total: R$ 0,00</div>
-<h2>Dados para finalizar</h2>
+<h2 id="checkout" tabindex="-1">Dados para finalizar</h2>
 <div class="formgrid">
 <div><label>Nome</label><input id="name" placeholder="Seu nome"></div>
 <div><label>WhatsApp</label><input id="phone" placeholder="(82) 99999-9999"></div>
@@ -36,6 +83,25 @@ footer{padding:24px 5vw;color:var(--muted);border-top:1px solid #293027;text-ali
 <p class="note">Protótipo inicial: as taxas de entrega e pedidos diretos com painel administrativo ainda precisam ser conectados antes da publicação. Faixas atualmente definidas: até 3 km R$ 3,00; de 5 a 8 km R$ 5,00. Demais faixas ainda não definidas.</p>
 </section></main>
 <footer>REFRESCAÊ · Maceió – AL</footer>
+<div class="cartbar" role="region" aria-label="Resumo do carrinho">
+<div class="cartbar-inner">
+<div class="cartbar-info" aria-live="polite">
+<span class="cartbar-count" id="barCount">0</span>
+<span class="cartbar-text"><span class="cartbar-label" id="barLabel">Nenhum item</span><span class="cartbar-total" id="barTotal">R$ 0,00</span></span>
+</div>
+<button class="cartbar-btn" id="openOrder" aria-haspopup="dialog" aria-controls="orderDrawer" aria-expanded="false">VER MEU PEDIDO</button>
+</div>
+</div>
+<div class="overlay" id="orderOverlay" hidden></div>
+<div class="drawer" id="orderDrawer" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
+<div class="drawer-head"><h2 id="orderTitle">Meu pedido</h2><button class="drawer-close" id="closeOrder" aria-label="Fechar pedido">×</button></div>
+<div class="drawer-body" id="orderItems"></div>
+<div class="drawer-foot">
+<div class="drawer-total"><span id="orderCount">0 itens</span><span>Total <strong id="orderTotal">R$ 0,00</strong></span></div>
+<button class="cta" id="goCheckout">FINALIZAR PEDIDO</button>
+<button class="secondary" id="keepShopping">Continuar comprando</button>
+</div>
+</div>
 <script>
 const products=[
 {name:"Limonada tradicional",img:"limonada-tradicional.jpg",sizes:[["400 ml",8],["700 ml",11]]},
@@ -47,8 +113,26 @@ const products=[
 let cart=[];
 const brl=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 document.getElementById("products").innerHTML=products.map((p,i)=>`<article class="card"><img src="assets/${p.img}" alt="${p.name}"><div class="info"><h3>${p.name}</h3><div class="desc">${p.acai?"Até 3 complementos grátis; creme de avelã adicional R$ 1,00.":"Receita padrão."}</div><div class="sizes">${p.sizes.map((s,j)=>`<label><input style="width:auto;margin:0 4px 0 0" type="radio" name="size${i}" value="${j}" ${j===0?"checked":""}>${s[0]} · ${brl(s[1])}</label>`).join("")}</div>${p.acai?`<label class="muted"><input style="width:auto" type="checkbox" id="haz${i}"> Adicionar creme de avelã (+ R$ 1,00)</label><div class="muted" style="font-size:12px">Complementos grátis: leite em pó, paçoca, Cereal Ball, granola e leite condensado (máximo 3).</div>`:""}<button onclick="add(${i})">Adicionar</button></div></article>`).join("");
-function add(i){let p=products[i],j=Number(document.querySelector(`input[name="size${i}"]:checked`).value),s=p.sizes[j],extra=p.acai&&document.getElementById(`haz${i}`).checked?1:0;cart.push({name:p.name+" · "+s[0],price:s[1]+extra});render()}
-function render(){document.getElementById("cartItems").innerHTML=cart.length?cart.map((x,i)=>`<div class="cartline"><span>${x.name}</span><span>${brl(x.price)} <button class="secondary" onclick="removeItem(${i})">×</button></span></div>`).join(""):"Seu carrinho está vazio.";document.getElementById("total").textContent="Total: "+brl(cart.reduce((a,x)=>a+x.price,0))}
+const cartCount=()=>cart.reduce((a,x)=>a+x.qty,0);
+const cartTotal=()=>cart.reduce((a,x)=>a+x.price*x.qty,0);
+const itemsLabel=n=>n===1?"1 item":n+" itens";
+const optionsText=x=>[x.size,x.hazelnut?"Creme de avelã (+ R$ 1,00)":""].filter(Boolean).join(" · ");
+function add(i){let p=products[i],j=Number(document.querySelector(`input[name="size${i}"]:checked`).value),s=p.sizes[j],hazelnut=!!(p.acai&&document.getElementById(`haz${i}`).checked),extra=hazelnut?1:0,key=`${i}-${j}-${hazelnut?1:0}`,found=cart.find(x=>x.key===key);if(found)found.qty++;else cart.push({key,product:p.name,size:s[0],hazelnut,name:p.name+" · "+s[0]+(hazelnut?" + creme de avelã":""),price:s[1]+extra,qty:1});render();bump()}
+function render(){document.getElementById("cartItems").innerHTML=cart.length?cart.map((x,i)=>`<div class="cartline"><span><span class="qty">${x.qty}x</span>${x.product}<span class="opt">${optionsText(x)}</span></span><span>${brl(x.price*x.qty)} <button class="secondary" onclick="removeItem(${i})" aria-label="Remover ${x.product}">×</button></span></div>`).join(""):"Seu carrinho está vazio.";document.getElementById("total").textContent="Total: "+brl(cartTotal());renderBar();renderDrawer()}
 function removeItem(i){cart.splice(i,1);render()}
-function sendOrder(){if(!cart.length)return alert("Adicione pelo menos um produto.");let vals=["name","phone","receive","neighborhood","address","reference","payment"].map(id=>document.getElementById(id).value.trim());if(!vals[0]||!vals[1])return alert("Informe nome e WhatsApp.");let msg=`Olá! Quero fazer um pedido na Refrescaê.%0A%0A${cart.map(x=>`- ${x.name}: ${brl(x.price)}`).join("%0A")}%0A%0ATotal dos produtos: ${brl(cart.reduce((a,x)=>a+x.price,0))}%0ACliente: ${vals[0]}%0AWhatsApp: ${vals[1]}%0ARecebimento: ${vals[2]}%0ABairro: ${vals[3]}%0AEndereço: ${vals[4]}%0AReferência: ${vals[5]}%0APagamento: ${vals[6]}`;window.open("https://wa.me/5582988368544?text="+msg,"_blank")}
+function changeQty(i,d){let x=cart[i];if(!x)return;x.qty+=d;if(x.qty<1)cart.splice(i,1);render()}
+function renderBar(){let n=cartCount();document.getElementById("barCount").textContent=n;document.getElementById("barLabel").textContent=n?itemsLabel(n)+" no pedido":"Nenhum item";document.getElementById("barTotal").textContent=brl(cartTotal())}
+function renderDrawer(){let n=cartCount();document.getElementById("orderItems").innerHTML=cart.length?cart.map((x,i)=>`<div class="item"><div class="item-main"><p class="item-name">${x.product}</p><p class="item-opts">${optionsText(x)}</p><p class="item-unit">${brl(x.price)} cada</p></div><div class="item-side"><span class="item-price">${brl(x.price*x.qty)}</span><div class="stepper" role="group" aria-label="Quantidade de ${x.product}"><button onclick="changeQty(${i},-1)" aria-label="Diminuir quantidade">−</button><output aria-live="polite">${x.qty}</output><button onclick="changeQty(${i},1)" aria-label="Aumentar quantidade">+</button></div><button class="item-remove" onclick="removeItem(${i})">Remover</button></div></div>`).join(""):`<p class="drawer-empty">Seu pedido está vazio.<br>Escolha seus favoritos no cardápio.</p>`;document.getElementById("orderCount").textContent=itemsLabel(n);document.getElementById("orderTotal").textContent=brl(cartTotal());document.getElementById("goCheckout").disabled=!n;document.getElementById("goCheckout").style.opacity=n?"1":".5"}
+function bump(){let el=document.getElementById("barCount");el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")}
+const drawer=document.getElementById("orderDrawer"),overlay=document.getElementById("orderOverlay"),openBtn=document.getElementById("openOrder");
+function openOrder(){overlay.hidden=false;requestAnimationFrame(()=>{overlay.classList.add("open");drawer.classList.add("open")});document.body.classList.add("lock");openBtn.setAttribute("aria-expanded","true");document.getElementById("closeOrder").focus()}
+function closeOrder(returnFocus=true){drawer.classList.remove("open");overlay.classList.remove("open");document.body.classList.remove("lock");openBtn.setAttribute("aria-expanded","false");setTimeout(()=>{if(!drawer.classList.contains("open"))overlay.hidden=true},250);if(returnFocus)openBtn.focus()}
+openBtn.addEventListener("click",openOrder);
+document.getElementById("closeOrder").addEventListener("click",()=>closeOrder());
+document.getElementById("keepShopping").addEventListener("click",()=>closeOrder());
+overlay.addEventListener("click",()=>closeOrder());
+document.getElementById("goCheckout").addEventListener("click",()=>{closeOrder(false);let h=document.getElementById("checkout");h.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>document.getElementById("name").focus({preventScroll:true}),400)});
+document.addEventListener("keydown",e=>{if(!drawer.classList.contains("open"))return;if(e.key==="Escape")return closeOrder();if(e.key==="Tab"){let f=[...drawer.querySelectorAll("button:not([disabled])")];if(!f.length)return;let first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
+render();
+function sendOrder(){if(!cart.length)return alert("Adicione pelo menos um produto.");let vals=["name","phone","receive","neighborhood","address","reference","payment"].map(id=>document.getElementById(id).value.trim());if(!vals[0]||!vals[1])return alert("Informe nome e WhatsApp.");let lines=cart.map(x=>`- ${x.qty}x ${x.name}: ${brl(x.price*x.qty)}`).join("\n");let msg=encodeURIComponent(`Olá! Quero fazer um pedido na Refrescaê.\n\n${lines}\n\nTotal dos produtos: ${brl(cartTotal())}\nCliente: ${vals[0]}\nWhatsApp: ${vals[1]}\nRecebimento: ${vals[2]}\nBairro: ${vals[3]}\nEndereço: ${vals[4]}\nReferência: ${vals[5]}\nPagamento: ${vals[6]}`);window.open("https://wa.me/5582988368544?text="+msg,"_blank")}
 </script></body></html>
