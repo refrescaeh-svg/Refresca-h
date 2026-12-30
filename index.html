@@ -53,7 +53,11 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .drawer-total{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--muted)}
 .drawer-total strong{color:var(--lime);font-size:24px}
 .drawer-foot .cta{width:100%;padding:15px;font-size:16px;letter-spacing:.5px}
-.drawer-foot .secondary{width:100%}
+ .drawer-foot .secondary{width:100%}
+ .summary{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid #293027}
+ .sum-row,.drawer-row{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted)}
+ .sum-row span:last-child,.drawer-row span:last-child{color:var(--white);font-weight:700;text-align:right}
+ .fee-pending{color:var(--lime)!important}
 body.lock{overflow:hidden}
 @media(min-width:768px){
 .cartbar{left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:min(720px,calc(100% - 32px));border:2px solid var(--lime);border-radius:18px;padding:12px 14px 12px 16px}
@@ -86,12 +90,13 @@ body.lock{overflow:hidden}
 <main>
 <section class="hero"><h1>Seu momento mais <em>refrescante</em>.</h1><p>Escolha seus favoritos e monte seu pedido.</p></section>
 <h2>Cardápio</h2><div class="grid" id="products"></div>
-<section class="cart"><h2>Seu carrinho</h2><div id="cartItems" class="muted">Seu carrinho está vazio.</div><div class="total" id="total">Total: R$ 0,00</div>
+<section class="cart"><h2>Seu carrinho</h2><div id="cartItems" class="muted">Seu carrinho está vazio.</div><div class="summary" aria-live="polite"><div class="sum-row"><span>Subtotal dos produtos</span><span id="subtotal">R$ 0,00</span></div><div class="sum-row"><span>Taxa de entrega</span><span id="feeText">—</span></div><div class="total" id="total">Total: R$ 0,00</div></div>
 <h2 id="checkout" tabindex="-1">Dados para finalizar</h2>
 <div class="formgrid">
 <div><label>Nome</label><input id="name" placeholder="Seu nome"></div>
 <div><label>WhatsApp</label><input id="phone" placeholder="(82) 99999-9999"></div>
 <div><label>Recebimento</label><select id="receive"><option value="Entrega">Entrega</option><option value="Retirada no local">Retirada no local</option></select></div>
+<div id="zoneField"><label for="zone">Distância para entrega</label><select id="zone"><option value="">Selecione a faixa</option></select></div>
 <div><label>Bairro</label><input id="neighborhood" placeholder="Seu bairro"></div>
 <div><label>Rua e número</label><input id="address" placeholder="Endereço completo"></div>
 <div><label>Ponto de referência</label><input id="reference" placeholder="Próximo a..."></div>
@@ -115,6 +120,8 @@ body.lock{overflow:hidden}
 <div class="drawer-head"><h2 id="orderTitle">Meu pedido</h2><button class="drawer-close" id="closeOrder" aria-label="Fechar pedido">×</button></div>
 <div class="drawer-body" id="orderItems"></div>
 <div class="drawer-foot">
+<div class="drawer-row"><span>Subtotal dos produtos</span><span id="orderSubtotal">R$ 0,00</span></div>
+<div class="drawer-row"><span>Taxa de entrega</span><span id="orderFee">—</span></div>
 <div class="drawer-total"><span id="orderCount">0 itens</span><span>Total <strong id="orderTotal">R$ 0,00</strong></span></div>
 <button class="cta" id="goCheckout">FINALIZAR PEDIDO</button>
 <button class="secondary" id="keepShopping">Continuar comprando</button>
@@ -138,6 +145,13 @@ const brl=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 document.getElementById("products").innerHTML=products.map((p,i)=>`<article class="card"><img src="assets/${p.img}" alt="${p.name}"><div class="info"><h3>${p.name}</h3><div class="desc">${p.acai?"Até 3 complementos grátis; creme de avelã adicional R$ 1,00.":"Receita padrão."}</div><div class="sizes">${p.sizes.map((s,j)=>`<label><input style="width:auto;margin:0 4px 0 0" type="radio" name="size${i}" value="${j}" ${j===0?"checked":""}>${s[0]} · ${brl(s[1])}</label>`).join("")}</div>${p.acai?`${compsField(`card${i}`,[],`c${i}`)}<span class="paid-label">Adicional pago</span><label class="muted"><input style="width:auto" type="checkbox" id="haz${i}"> Adicionar creme de avelã (+ R$ 1,00)</label>`:""}<button onclick="add(${i})">Adicionar</button></div></article>`).join("");
 const cartCount=()=>cart.reduce((a,x)=>a+x.qty,0);
 const cartTotal=()=>cart.reduce((a,x)=>a+x.price*x.qty,0);
+const DELIVERY_ZONES=[{label:"Até 3 km",fee:3},{label:"De 5 a 8 km",fee:5},{label:"Outra distância",fee:null}];
+document.getElementById("zone").insertAdjacentHTML("beforeend",DELIVERY_ZONES.map((z,k)=>`<option value="${k}">${z.label} · ${z.fee===null?"taxa a combinar":brl(z.fee)}</option>`).join(""));
+const isDelivery=()=>document.getElementById("receive").value==="Entrega";
+function deliveryInfo(){if(!isDelivery())return{fee:0,text:"Grátis (retirada)",ok:true};let v=document.getElementById("zone").value;if(v==="")return{fee:0,text:"Escolha a distância",ok:false};let zone=DELIVERY_ZONES[Number(v)];return zone.fee===null?{fee:0,text:"A combinar",ok:true,zone}:{fee:zone.fee,text:brl(zone.fee),ok:true,zone}}
+const grandTotal=()=>cart.length?cartTotal()+deliveryInfo().fee:0;
+function renderSummary(){let d=deliveryInfo(),feeText=cart.length?d.text:"—",sub=brl(cartTotal());document.getElementById("zoneField").hidden=!isDelivery();document.getElementById("subtotal").textContent=sub;document.getElementById("orderSubtotal").textContent=sub;["feeText","orderFee"].forEach(id=>{let el=document.getElementById(id);el.textContent=feeText;el.classList.toggle("fee-pending",cart.length>0&&!d.ok)});document.getElementById("total").textContent="Total: "+brl(grandTotal())}
+["receive","zone"].forEach(id=>document.getElementById(id).addEventListener("change",()=>render()));
 const itemsLabel=n=>n===1?"1 item":n+" itens";
 const compNames=x=>x.comps.map(k=>COMPS[k]).join(", ");
 const optionsText=x=>[x.size,x.acai?(x.comps.length?"Grátis: "+compNames(x):"Sem complementos grátis"):"",x.hazelnut?"Creme de avelã (+ R$ 1,00)":""].filter(Boolean).join(" · ");
@@ -148,11 +162,11 @@ function updateItemComps(i,sel,focusVal){let x=cart[i];if(!x)return;x.comps=sel;
 function toggleEdit(i){editing=editing===i?-1:i;render();let b=document.querySelector(`[data-edit="${i}"]`);if(b)b.focus()}
 function editFromCart(i){editing=i;render();openOrder()}
 document.addEventListener("change",e=>{let fs=e.target.closest(".comps");if(!fs)return;if(selectedComps(fs).length>MAX_FREE)e.target.checked=false;syncComps(fs);if(fs.dataset.item!==undefined)updateItemComps(Number(fs.dataset.item),selectedComps(fs),e.target.value)});
-function render(){document.getElementById("cartItems").innerHTML=cart.length?cart.map((x,i)=>`<div class="cartline"><span><span class="qty">${x.qty}x</span>${x.product}<span class="opt">${optionsText(x)}</span>${x.acai?`<button class="cartline-edit" onclick="editFromCart(${i})">Alterar complementos</button>`:""}</span><span>${brl(x.price*x.qty)} <button class="secondary" onclick="removeItem(${i})" aria-label="Remover ${x.product}">×</button></span></div>`).join(""):"Seu carrinho está vazio.";document.getElementById("total").textContent="Total: "+brl(cartTotal());renderBar();renderDrawer()}
+function render(){document.getElementById("cartItems").innerHTML=cart.length?cart.map((x,i)=>`<div class="cartline"><span><span class="qty">${x.qty}x</span>${x.product}<span class="opt">${optionsText(x)}</span>${x.acai?`<button class="cartline-edit" onclick="editFromCart(${i})">Alterar complementos</button>`:""}</span><span>${brl(x.price*x.qty)} <button class="secondary" onclick="removeItem(${i})" aria-label="Remover ${x.product}">×</button></span></div>`).join(""):"Seu carrinho está vazio.";renderBar();renderDrawer();renderSummary()}
 function removeItem(i){cart.splice(i,1);editing=-1;render()}
 function changeQty(i,d){let x=cart[i];if(!x)return;x.qty+=d;if(x.qty<1){cart.splice(i,1);editing=-1}render()}
-function renderBar(){let n=cartCount();document.getElementById("barCount").textContent=n;document.getElementById("barLabel").textContent=n?itemsLabel(n)+" no pedido":"Nenhum item";document.getElementById("barTotal").textContent=brl(cartTotal())}
-function renderDrawer(){let n=cartCount();document.getElementById("orderItems").innerHTML=cart.length?cart.map((x,i)=>`<div class="item"><div class="item-main"><p class="item-name">${x.product}</p><p class="item-opts">${optionsText(x)}</p><p class="item-unit">${brl(x.price)} cada</p>${x.acai?`<button class="item-edit" data-edit="${i}" onclick="toggleEdit(${i})" aria-expanded="${editing===i}">${editing===i?"Concluir":"Alterar complementos"}</button>`:""}</div><div class="item-side"><span class="item-price">${brl(x.price*x.qty)}</span><div class="stepper" role="group" aria-label="Quantidade de ${x.product}"><button onclick="changeQty(${i},-1)" aria-label="Diminuir quantidade">−</button><output aria-live="polite">${x.qty}</output><button onclick="changeQty(${i},1)" aria-label="Aumentar quantidade">+</button></div><button class="item-remove" onclick="removeItem(${i})">Remover</button></div>${x.acai&&editing===i?compsField("item",x.comps,`e${i}`,`data-item="${i}"`):""}</div>`).join(""):`<p class="drawer-empty">Seu pedido está vazio.<br>Escolha seus favoritos no cardápio.</p>`;document.getElementById("orderCount").textContent=itemsLabel(n);document.getElementById("orderTotal").textContent=brl(cartTotal());document.getElementById("goCheckout").disabled=!n;document.getElementById("goCheckout").style.opacity=n?"1":".5"}
+function renderBar(){let n=cartCount();document.getElementById("barCount").textContent=n;document.getElementById("barLabel").textContent=n?itemsLabel(n)+" no pedido":"Nenhum item";document.getElementById("barTotal").textContent=brl(grandTotal())}
+function renderDrawer(){let n=cartCount();document.getElementById("orderItems").innerHTML=cart.length?cart.map((x,i)=>`<div class="item"><div class="item-main"><p class="item-name">${x.product}</p><p class="item-opts">${optionsText(x)}</p><p class="item-unit">${brl(x.price)} cada</p>${x.acai?`<button class="item-edit" data-edit="${i}" onclick="toggleEdit(${i})" aria-expanded="${editing===i}">${editing===i?"Concluir":"Alterar complementos"}</button>`:""}</div><div class="item-side"><span class="item-price">${brl(x.price*x.qty)}</span><div class="stepper" role="group" aria-label="Quantidade de ${x.product}"><button onclick="changeQty(${i},-1)" aria-label="Diminuir quantidade">−</button><output aria-live="polite">${x.qty}</output><button onclick="changeQty(${i},1)" aria-label="Aumentar quantidade">+</button></div><button class="item-remove" onclick="removeItem(${i})">Remover</button></div>${x.acai&&editing===i?compsField("item",x.comps,`e${i}`,`data-item="${i}"`):""}</div>`).join(""):`<p class="drawer-empty">Seu pedido está vazio.<br>Escolha seus favoritos no cardápio.</p>`;document.getElementById("orderCount").textContent=itemsLabel(n);document.getElementById("orderTotal").textContent=brl(grandTotal());document.getElementById("goCheckout").disabled=!n;document.getElementById("goCheckout").style.opacity=n?"1":".5"}
 function bump(){let el=document.getElementById("barCount");el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")}
 const drawer=document.getElementById("orderDrawer"),overlay=document.getElementById("orderOverlay"),openBtn=document.getElementById("openOrder");
 function openOrder(){overlay.hidden=false;requestAnimationFrame(()=>{overlay.classList.add("open");drawer.classList.add("open")});document.body.classList.add("lock");openBtn.setAttribute("aria-expanded","true");document.getElementById("closeOrder").focus()}
@@ -164,5 +178,5 @@ overlay.addEventListener("click",()=>closeOrder());
 document.getElementById("goCheckout").addEventListener("click",()=>{closeOrder(false);let h=document.getElementById("checkout");h.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>document.getElementById("name").focus({preventScroll:true}),400)});
 document.addEventListener("keydown",e=>{if(!drawer.classList.contains("open"))return;if(e.key==="Escape")return closeOrder();if(e.key==="Tab"){let f=[...drawer.querySelectorAll("button:not([disabled])")];if(!f.length)return;let first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
 render();
-function sendOrder(){if(!cart.length)return alert("Adicione pelo menos um produto.");let vals=["name","phone","receive","neighborhood","address","reference","payment"].map(id=>document.getElementById(id).value.trim());if(!vals[0]||!vals[1])return alert("Informe nome e WhatsApp.");let lines=cart.map(x=>`- ${x.qty}x ${itemName(x)}: ${brl(x.price*x.qty)}`).join("\n");let msg=encodeURIComponent(`Olá! Quero fazer um pedido na Refrescaê.\n\n${lines}\n\nTotal dos produtos: ${brl(cartTotal())}\nCliente: ${vals[0]}\nWhatsApp: ${vals[1]}\nRecebimento: ${vals[2]}\nBairro: ${vals[3]}\nEndereço: ${vals[4]}\nReferência: ${vals[5]}\nPagamento: ${vals[6]}`);window.open("https://wa.me/5582988368544?text="+msg,"_blank")}
+function sendOrder(){if(!cart.length)return alert("Adicione pelo menos um produto.");let vals=["name","phone","receive","neighborhood","address","reference","payment"].map(id=>document.getElementById(id).value.trim());if(!vals[0]||!vals[1])return alert("Informe nome e WhatsApp.");let d=deliveryInfo();if(!d.ok){alert("Escolha a distância para calcular a taxa de entrega.");document.getElementById("zone").focus();return}let feeLine=d.zone?`${d.text} (${d.zone.label})`:d.text,totalLine=brl(grandTotal())+(d.zone&&d.zone.fee===null?" + taxa de entrega a combinar":"");let lines=cart.map(x=>`- ${x.qty}x ${itemName(x)}: ${brl(x.price*x.qty)}`).join("\n");let msg=encodeURIComponent(`Olá! Quero fazer um pedido na Refrescaê.\n\n${lines}\n\nSubtotal dos produtos: ${brl(cartTotal())}\nTaxa de entrega: ${feeLine}\nTotal: ${totalLine}\n\nCliente: ${vals[0]}\nWhatsApp: ${vals[1]}\nRecebimento: ${vals[2]}\nBairro: ${vals[3]}\nEndereço: ${vals[4]}\nReferência: ${vals[5]}\nPagamento: ${vals[6]}`);window.open("https://wa.me/5582988368544?text="+msg,"_blank")}
 </script></body></html>
