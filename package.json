@@ -1,0 +1,15 @@
+{
+  "name": "refrescae",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Refrescaê — cardápio com carrinho e pedido via WhatsApp",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
