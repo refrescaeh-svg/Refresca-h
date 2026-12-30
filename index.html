@@ -43,11 +43,11 @@ const products=[
 {name:"Limonada tradicional",img:"limonada-tradicional.jpg",sizes:[["400 ml",8],["700 ml",11]]},
 {name:"Açaí tradicional",img:"acai-tradicional.jpg",sizes:[["400 ml",14]],acai:true},
 {name:"Açaí trufado com creme de avelã",img:"acai-trufado.jpg",sizes:[["400 ml",16]],acai:true},
-const FREE_TOPPINGS=["Leite em pó","Disquete","Cereal ball","Paçoca","Granulado preto","Creme de ninho"];
-const PAID_TOPPINGS=[["Creme de avelã",1]];
 {name:"Limonada de morango",img:"limonada-morango.jpg",sizes:[["400 ml",10],["700 ml",12]]},
 {name:"Chá mate",img:"cha-mate.jpg",sizes:[["400 ml",8],["700 ml",11]]}
 ];
+const FREE_TOPPINGS=["Leite em pó","Disquete","Cereal ball","Paçoca","Granulado preto","Creme de ninho"];
+const PAID_TOPPINGS=[["Creme de avelã",1]];
 let cart=[];
 const brl=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 document.getElementById("products").innerHTML=products.map((p,i)=>`<article class="card"><img src="./${p.img}" alt="${p.name}"><div class="info"><h3>${p.name}</h3><div class="desc">${p.acai?"Toque em Adicionar para personalizar: até 3 complementos grátis.":"Receita padrão."}</div><div class="sizes">${p.sizes.map((s,j)=>`<label><input style="width:auto;margin:0 4px 0 0" type="radio" name="size${i}" value="${j}" ${j===0?"checked":""}>${s[0]} · ${brl(s[1])}</label>`).join("")}</div><button onclick="add(${i})">Adicionar</button></div></article>`).join("");
