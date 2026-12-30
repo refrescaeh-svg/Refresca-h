@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refrescaê | Sabor que refresca</title>
+<style>
+:root{--bg:#080a08;--panel:#141814;--lime:#b7f500;--white:#f7f8f5;--muted:#aeb5aa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:16px/1.45 Arial,sans-serif}
+header{padding:28px 5vw 22px;border-bottom:1px solid #293027;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{font-size:30px;font-weight:900;letter-spacing:1px}.brand span{color:var(--lime)}.tag{color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:auto;padding:28px 5vw 60px}.hero{padding:28px 0 22px}.hero h1{font-size:clamp(30px,6vw,54px);line-height:1.05;margin:0 0 12px}.hero h1 em{color:var(--lime);font-style:normal}.hero p{color:var(--muted);margin:0}
+h2{font-size:22px;margin:28px 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid #293027;border-radius:18px;overflow:hidden}.card img{width:100%;height:220px;object-fit:cover;display:block;background:#222}.info{padding:16px}.info h3{margin:0 0 6px;font-size:18px}.desc{color:var(--muted);font-size:13px;min-height:18px}.price{color:var(--lime);font-weight:800;margin:12px 0}.sizes{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.sizes label{font-size:13px;color:var(--muted)}button{border:0;border-radius:10px;background:var(--lime);color:#10150a;font-weight:800;padding:11px 14px;cursor:pointer}button.secondary{background:#293027;color:var(--white)}.cart{margin-top:32px;background:var(--panel);border:1px solid #293027;border-radius:18px;padding:18px}.cartline{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #293027}.muted{color:var(--muted)}.total{font-size:22px;font-weight:900;color:var(--lime);margin:16px 0}
+input,select{width:100%;padding:12px;border-radius:9px;border:1px solid #394235;background:#090d09;color:white;margin:6px 0 12px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.note{font-size:12px;color:var(--muted);margin-top:14px}
+footer{padding:24px 5vw;color:var(--muted);border-top:1px solid #293027;text-align:center}
+@media(max-width:560px){header{align-items:flex-start;flex-direction:column}.card img{height:190px}}
+</style></head>
+<body>
+<header><div><div class="brand">REFRESCA<span>Ê</span></div><div class="tag">Sabor que refresca!</div></div><div class="tag">Terça a domingo · 08h às 20h</div></header>
+<main>
+<section class="hero"><h1>Seu momento mais <em>refrescante</em>.</h1><p>Escolha seus favoritos e monte seu pedido.</p></section>
+<h2>Cardápio</h2><div class="grid" id="products"></div>
+<section class="cart"><h2>Seu carrinho</h2><div id="cartItems" class="muted">Seu carrinho está vazio.</div><div class="total" id="total">Total: R$ 0,00</div>
+<h2>Dados para finalizar</h2>
+<div class="formgrid">
+<div><label>Nome</label><input id="name" placeholder="Seu nome"></div>
+<div><label>WhatsApp</label><input id="phone" placeholder="(82) 99999-9999"></div>
+<div><label>Recebimento</label><select id="receive"><option value="Entrega">Entrega</option><option value="Retirada no local">Retirada no local</option></select></div>
+<div><label>Bairro</label><input id="neighborhood" placeholder="Seu bairro"></div>
+<div><label>Rua e número</label><input id="address" placeholder="Endereço completo"></div>
+<div><label>Ponto de referência</label><input id="reference" placeholder="Próximo a..."></div>
+<div><label>Pagamento</label><select id="payment"><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Pagamento na entrega</option></select></div>
+</div>
+<button onclick="sendOrder()">Enviar pedido pelo WhatsApp</button>
+<p class="note">Protótipo inicial: as taxas de entrega e pedidos diretos com painel administrativo ainda precisam ser conectados antes da publicação. Faixas atualmente definidas: até 3 km R$ 3,00; de 5 a 8 km R$ 5,00. Demais faixas ainda não definidas.</p>
+</section></main>
+<footer>REFRESCAÊ · Maceió – AL</footer>
+<script>
+const products=[
+{name:"Limonada tradicional",img:"limonada-tradicional.jpg",sizes:[["400 ml",8],["700 ml",11]]},
+{name:"Açaí tradicional",img:"acai-tradicional.jpg",sizes:[["400 ml",14]],acai:true},
+{name:"Açaí trufado com creme de avelã",img:"acai-trufado.jpg",sizes:[["400 ml",16]],acai:true},
+{name:"Limonada de morango",img:"limonada-morango.jpg",sizes:[["400 ml",10],["700 ml",12]]},
+{name:"Chá mate",img:"cha-mate.jpg",sizes:[["400 ml",8],["700 ml",11]]}
+];
+let cart=[];
+const brl=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+document.getElementById("products").innerHTML=products.map((p,i)=>`<article class="card"><img src="assets/${p.img}" alt="${p.name}"><div class="info"><h3>${p.name}</h3><div class="desc">${p.acai?"Até 3 complementos grátis; creme de avelã adicional R$ 1,00.":"Receita padrão."}</div><div class="sizes">${p.sizes.map((s,j)=>`<label><input style="width:auto;margin:0 4px 0 0" type="radio" name="size${i}" value="${j}" ${j===0?"checked":""}>${s[0]} · ${brl(s[1])}</label>`).join("")}</div>${p.acai?`<label class="muted"><input style="width:auto" type="checkbox" id="haz${i}"> Adicionar creme de avelã (+ R$ 1,00)</label><div class="muted" style="font-size:12px">Complementos grátis: leite em pó, paçoca, Cereal Ball, granola e leite condensado (máximo 3).</div>`:""}<button onclick="add(${i})">Adicionar</button></div></article>`).join("");
+function add(i){let p=products[i],j=Number(document.querySelector(`input[name="size${i}"]:checked`).value),s=p.sizes[j],extra=p.acai&&document.getElementById(`haz${i}`).checked?1:0;cart.push({name:p.name+" · "+s[0],price:s[1]+extra});render()}
+function render(){document.getElementById("cartItems").innerHTML=cart.length?cart.map((x,i)=>`<div class="cartline"><span>${x.name}</span><span>${brl(x.price)} <button class="secondary" onclick="removeItem(${i})">×</button></span></div>`).join(""):"Seu carrinho está vazio.";document.getElementById("total").textContent="Total: "+brl(cart.reduce((a,x)=>a+x.price,0))}
+function removeItem(i){cart.splice(i,1);render()}
+function sendOrder(){if(!cart.length)return alert("Adicione pelo menos um produto.");let vals=["name","phone","receive","neighborhood","address","reference","payment"].map(id=>document.getElementById(id).value.trim());if(!vals[0]||!vals[1])return alert("Informe nome e WhatsApp.");let msg=`Olá! Quero fazer um pedido na Refrescaê.%0A%0A${cart.map(x=>`- ${x.name}: ${brl(x.price)}`).join("%0A")}%0A%0ATotal dos produtos: ${brl(cart.reduce((a,x)=>a+x.price,0))}%0ACliente: ${vals[0]}%0AWhatsApp: ${vals[1]}%0ARecebimento: ${vals[2]}%0ABairro: ${vals[3]}%0AEndereço: ${vals[4]}%0AReferência: ${vals[5]}%0APagamento: ${vals[6]}`;window.open("https://wa.me/5582988368544?text="+msg,"_blank")}
+</script></body></html>
